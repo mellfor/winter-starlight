@@ -216,7 +216,38 @@
   }
   audio.addEventListener('error',retryPlayback);
   audio.addEventListener('pause',retryPlayback);
-  startButton.addEventListener('click', () => startStory(true));
+  const film=document.querySelector('#film');
+  let inFilm=false;
+  function prepareFilm(){
+    if(!film.src){
+      film.preload='auto';
+      film.src='assets/mellfor-fade.mp4';
+    }
+  }
+  function showFilmAction(){
+    if(!inFilm)return;
+    startButton.lastElementChild.textContent=film.ended?'Посмотреть финал ещё раз':
+      film.error?'Попробовать ещё раз':'Продолжить историю';
+    startScreen.hidden=false;
+  }
+  function playFilm(){
+    inFilm=true;
+    prepareFilm();
+    startScreen.hidden=true;
+    film.hidden=false;
+    if(film.error)film.load();
+    if(film.ended)film.currentTime=0;
+    film.play().catch(showFilmAction);
+  }
+  film.addEventListener('playing',()=>{
+    startScreen.hidden=true;
+    film.classList.add('visible');
+  });
+  film.addEventListener('click',()=>film.paused?playFilm():film.pause());
+  film.addEventListener('pause',showFilmAction);
+  film.addEventListener('ended',showFilmAction);
+  film.addEventListener('error',showFilmAction);
+  startButton.addEventListener('click', () => inFilm?playFilm():startStory(true));
   const closing = document.querySelector('#closing');
   let yaw = 0, pitch = .94, spin = 0, idle = 3, pointer = null, px, py, stamp;
   const radius = () => Math.min(width * .29, height * .214);
@@ -1914,11 +1945,25 @@
   }
 
   function tick(now) {
+    if(inFilm)return;
+    if(started && forcedTime===null && storyTime()>=170)prepareFilm();
     if (!last) last = now;
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (started && forcedTime === null && !trackRunning && !document.hidden) elapsed += dt;
     if(started && storyTime()>=184){
-      if(audio.ended && forcedTime===null)afterMusic+=dt;
+      if(audio.ended && forcedTime===null && !document.hidden){
+        afterMusic+=dt;
+        const t=storyTime()+afterMusic;
+        if(t>=210 && pointer===null && idle>6 && !flight){
+          if(distance<.999){
+            focus=-1;
+            travel(1,t);
+          }else if(t>=211.5){
+            playFilm();
+            return;
+          }
+        }
+      }
       if(focus>=0)lastFocus=focus;
       zoom=mix(zoom,focus>=0?1:0,1-Math.exp(-dt*5));
     }
