@@ -92,6 +92,19 @@
     lac.fillStyle = leafRgb[c]; lac.fillText(g, i * leafTileW + leafTileW / 2, c * leafTileH + leafTileH / 2 + 1);
   }));
 
+  // Bake each rose cell once, including its translucent backing.
+  const cells=document.createElement('canvas'),cellCtx=cells.getContext('2d');
+  cells.width=8*20;cells.height=27*24;
+  for(let c=0;c<27;c++){
+    const leaf=c>=16,w=leaf?14:16,h=leaf?18:20;
+    for(let i=0;i<(leaf?6:8);i++){
+      cellCtx.globalAlpha=.33;
+      cellCtx.fillStyle=leaf?leafRgb[c-16]:rgb[c];
+      cellCtx.fillRect(i*20+5,c*24+7,11,11);
+      cellCtx.globalAlpha=1;
+      cellCtx.drawImage(leaf?leafAtlas:atlas,i*w,c%16*h,w,h,i*20,c*24,20,24);
+    }
+  }
   let width = 0, height = 0, dpr = 1, step = 4.6, cols = 0, rows = 0;
   let depth, shades, marks;
   function resize() {
@@ -266,6 +279,46 @@
   layer(4,.41,.64,1.14,.86);
   layer(3,.25,.68,1.49,.22);
   layer(3,.12,.7,1.5,.87);
+  const mesh=new Float32Array(cloud.length*11);
+  for(let i=0;i<cloud.length;i++)mesh.set(cloud[i],i*11);
+  const pointCount=cloud.length;
+  cloud.length=0;
+  // Render the visible grid into one bitmap instead of issuing thousands
+  // of small draw calls per frame on software and mobile GPUs.
+  const roseBuffer=document.createElement('canvas'),roseCtx=roseBuffer.getContext('2d');
+  const pixelTiles=[];
+  const tex=document.createElement('canvas');tex.width=tex.height=8;
+  const tc=tex.getContext('2d',{willReadFrequently:true});
+  for(let n=0;n<27*8;n++){
+    tc.clearRect(0,0,8,8);
+    tc.drawImage(cells,n%8*20+5,Math.floor(n/8)*24+7,10,10,0,0,8,8);
+    pixelTiles.push(new Uint32Array(tc.getImageData(0,0,8,8).data.buffer));
+  }
+  let bitmap,pixels;
+  function paintGrid(cx,cy,R){
+    const x0=Math.max(0,Math.floor((cx-R*1.72)/step)),y0=Math.max(0,Math.floor((cy-R*1.85)/step));
+    const x1=Math.min(cols,Math.ceil((cx+R*1.72)/step)),y1=Math.min(rows,Math.ceil((cy+R*1.85)/step));
+    const w=8*(x1-x0),h=8*(y1-y0);
+    if(w<1||h<1)return;
+    if(!bitmap||bitmap.width!==w||bitmap.height!==h){
+      roseBuffer.width=w;roseBuffer.height=h;
+      bitmap=roseCtx.createImageData(w,h);
+      pixels=new Uint32Array(bitmap.data.buffer);
+    }
+    pixels.fill(0);
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+      const k=y*cols+x;
+      if(depth[k]===-20)continue;
+      const src=pixelTiles[8*shades[k]+marks[k]];
+      let a=((y-y0)*w+x-x0)*8;
+      for(let j=0;j<64;j+=8,a+=w){
+        pixels[a]=src[j];pixels[a+1]=src[j+1];pixels[a+2]=src[j+2];pixels[a+3]=src[j+3];
+        pixels[a+4]=src[j+4];pixels[a+5]=src[j+5];pixels[a+6]=src[j+6];pixels[a+7]=src[j+7];
+      }
+    }
+    roseCtx.putImageData(bitmap,0,0);
+    ctx.drawImage(roseBuffer,x0*step,y0*step,w*step/8,h*step/8);
+  }
   function drawFlower(t,bloom){
     const R=radius(), cx=width/2, cy=height*.54, sy=sin(yaw),cyaw=cos(yaw),sp=sin(pitch),cp=cos(pitch);
     const leaves=smooth((t-flowerStart)/1.8);
@@ -275,21 +328,21 @@
     if(frost)for(let k=0;k<8;k++)flex.push(frost*(.034*sin(2.1*t+k)+.02*sin(3.47*t+1.6*k)-.026));
     const landed=[];
     depth.fill(-20);
-    for(let i=0;i<cloud.length;i++){
-      const p=cloud[i], g=p[7], f=g?leaves:bloom;
-      const r=(p[2]+f*p[3])*scale, h=(p[4]+f*(p[5]-p[4]))*scale;
-      const shift=frost?p[9]*scale*flex[Math.floor(p[10])]:0;
-      const x=(p[0]*cyaw-p[1]*sy), y=(p[0]*sy+p[1]*cyaw);
+    for(let i=0;i<pointCount;i++){
+      const g=mesh[i*11+7], f=g?leaves:bloom;
+      const r=(mesh[i*11+2]+f*mesh[i*11+3])*scale, h=(mesh[i*11+4]+f*(mesh[i*11+5]-mesh[i*11+4]))*scale;
+      const shift=frost?mesh[i*11+9]*scale*flex[Math.floor(mesh[i*11+10])]:0;
+      const x=(mesh[i*11+0]*cyaw-mesh[i*11+1]*sy), y=(mesh[i*11+0]*sy+mesh[i*11+1]*cyaw);
       const ix=Math.floor((cx+x*r)/step),iy=Math.floor((cy+y*r*sp-h*cp-shift)/step);
       const d=(y*r*cp+h*sp)/R, k=iy*cols+ix;
-      if(t>102&&t<121.5&&!g&&p[9]>.53&&i%47===0){
+      if(t>102&&t<121.5&&!g&&mesh[i*11+9]>.53&&i%47===0){
         const hit=105.2+Math.sqrt(random(i+70))*14;
         if(t>hit-4.3)landed.push([k,d,hit,i]);
       }
       if(d<=depth[k]) continue;
       depth[k]=d;
-      shades[k]=clamp(Math.round(p[6]-x*1.7-y*.75),0,g?10:15)+(g?16:0);
-      marks[k]=p[8];
+      shades[k]=clamp(Math.round(mesh[i*11+6]-x*1.7-y*.75),0,g?10:15)+(g?16:0);
+      marks[k]=mesh[i*11+8];
     }
     ctx.save();
     const fade=smooth((t-flowerStart)/.65)*(1-ease(117.2,120.8,t)+ease(185.82,188.4,t));
@@ -297,15 +350,7 @@
     const halo=ctx.createRadialGradient(cx,cy,0,cx,cy,1.65*scale);
     halo.addColorStop(0,'#a3004945'); halo.addColorStop(1,'#72002600');
     ctx.fillStyle=halo;ctx.fillRect(0,0,width,height);
-    for(let k=0;k<depth.length;k++){
-      if(depth[k]===-20) continue;
-      const x=k%cols*step,y=Math.floor(k/cols)*step,c=shades[k],g=c>=16;
-      const tw=g?14:16,th=g?18:20;
-      ctx.globalAlpha=.33*fade;
-      ctx.fillStyle=g?leafRgb[c-16]:rgb[c];ctx.fillRect(x,y,step+.4,step+.4);
-      ctx.globalAlpha=fade;
-      ctx.drawImage(g?leafAtlas:atlas,marks[k]*tw,c%16*th,tw,th,x-step*.5,y-step*.74,step*2,step*2.48);
-    }
+    paintGrid(cx,cy,R);
     for(const [k,d,hit,i] of landed){
       const a=t-hit,fall=Math.max(0,-a);
       if(a>=0&&depth[k]>d+.08)continue;
@@ -1878,6 +1923,8 @@
   }
   requestAnimationFrame(tick);
 })();
+
+
 
 
 
