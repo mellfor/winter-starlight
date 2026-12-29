@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050707">
+  <meta name="description" content="Полноэкранная новогодняя история, где слова и цветок собираются из кода.">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="data:,">
+  <title>Для тебя ✦</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="card">
+    <div class="start-screen" id="start-screen">
+      <button class="start-button" id="start-story" type="button">
+        <span class="start-spark" aria-hidden="true">✦</span>
+        <span>Начать историю</span>
+      </button>
+    </div>
+    <section class="scene" aria-label="История из кода" hidden>
+      <canvas id="flower" role="img" aria-label="Слова собираются из розовых символов кода, затем раскрывается роза. В финале можно поворачивать солнечную систему и касанием приближать планеты"></canvas>
+      <p id="message" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
+      <p id="closing" class="closing" aria-live="polite" aria-atomic="true"></p>
+      <p id="waiting" aria-hidden="true"><span>Жди</span><i>.</i><i>.</i><i>.</i></p>
+      <p id="winter-text" aria-hidden="true"></p>
+    </section>
+    <audio id="audio" preload="metadata" src="assets/snowfall.mp3"></audio>
+  </main>
+  <script src="flower.js"></script>
+</body>
+</html>
+
+
