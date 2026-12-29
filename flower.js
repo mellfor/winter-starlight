@@ -1234,11 +1234,10 @@
   const portrait=new Image();portrait.decoding='async';portrait.fetchPriority='low';
   portrait.src='assets/profile-winter.webp';
   let graphiteLayers;
-  function cutPortrait(){
-    // Seam lines run through the shadow of the collar and the gap beside the wrist.
-    const head='M0 0H291V221L193 244Q157 258 72 234H0Z';
+  function preparePortrait(){
+    // The wrist moves independently. Hair, jaw, neck and clothing share one texture.
     const arm='M291 0H410V410H296L310 354L291 242Z';
-    return ['M0 0H410V410H0Z '+head+' '+arm,head,arm].map((mask,i)=>{
+    const [body,hand]=['M0 0H410V410H0Z '+arm,arm].map(mask=>{
       const layer=document.createElement('canvas');
       layer.width=layer.height=1230;
       const c=layer.getContext('2d');
@@ -1250,7 +1249,7 @@
       for(let y=2;y<410;y+=5)for(let x=0;x<410;x+=3.4){
         const a=random(x+y*151);
         if(a<.26)continue;
-        c.fillStyle='rgba(195,215,255,'+(.03+a*a*(i===1?.13:.17))+')';
+        c.fillStyle='rgba(195,215,255,'+(.03+a*a*.15)+')';
         c.fillText('01+·:<>*'[Math.floor(8*a)],x,y);
       }
       c.globalCompositeOperation='destination-in';
@@ -1262,6 +1261,34 @@
       c.fillStyle=edge;c.fillRect(0,0,410,410);
       return layer;
     });
+    const pose=document.createElement('canvas');
+    pose.width=pose.height=820;
+    return {body,hand,pose,paint:pose.getContext('2d')};
+  }
+
+  function posePortrait(layers,u,lift,send){
+    const {body,paint:c,pose}=layers;
+    const nod=.104-.121*lift+.006*sin(u*1.5)-.103*sin(send*PI)+.134*send;
+    const shoulder=.012*sin(u*1.23-.45)+.06*nod;
+    // Inverse skinning in destination space. Each pixel belongs to exactly one
+    // integer-aligned span, even at fractional screen scales and device ratios.
+    // The full face rotates rigidly. The cervical joints share the remaining bend.
+    c.clearRect(0,0,820,820);
+    function band(y,h,angle){
+      c.save();
+      c.beginPath();c.rect(0,y,820,h);c.clip();
+      c.translate(300,474);c.rotate(angle);
+      c.drawImage(body,-300,-474,820,820);
+      c.restore();
+    }
+    band(0,412,nod);
+    for(let y=412;y<554;y++){
+      const t=(y+.5-412)/142;
+      const weight=t*t*t*(10+t*(6*t-15));
+      band(y,1,mix(nod,shoulder,weight));
+    }
+    band(554,266,shoulder);
+    return pose;
   }
   function gesture(v){
     const lift=ease(.1,3.45,v),send=ease(5.64,6.91,v);
@@ -1277,18 +1304,14 @@
   }
   function silhouette(u){
     if(!portrait.naturalWidth)return;
-    if(!graphiteLayers)graphiteLayers=cutPortrait();
+    if(!graphiteLayers)graphiteLayers=preparePortrait();
     const {turn,k,dy}=gesture(u),lift=ease(0,4,u),send=ease(6.2,10.25,u);
     const [x,y]=sparkPath(u);
     haze(-30,-16,247,237,'#a4bced49');
     haze(x,y,152,152,'#88bdff63');
     ctx.save();ctx.scale(k,k);ctx.translate(-208,-202);
-    ctx.drawImage(graphiteLayers[0],0,0,410,410);
-    ctx.save();ctx.translate(146,229);
-    ctx.rotate(.129-.148*lift+.009*sin(u*1.5)-.135*sin(send*PI)+.167*send);
-    ctx.drawImage(graphiteLayers[1],-146,-229,410,410);
-    ctx.restore();
-    at(340,384+dy,turn,1,()=>ctx.drawImage(graphiteLayers[2],-340,-384,410,410));
+    ctx.drawImage(posePortrait(graphiteLayers,u,lift,send),0,0,410,410);
+    at(340,384+dy,turn,1,()=>ctx.drawImage(graphiteLayers.hand,-340,-384,410,410));
     ctx.restore();
     haze(x,y,80,74,'#b3dcff46');
     opacity(ease(1.3,1.76,u)*(1-ease(9.92,10.73,u)),()=>{
