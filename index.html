@@ -8,11 +8,16 @@
   <meta name="robots" content="noindex,nofollow">
   <link rel="icon" href="data:,">
   <title>Для тебя ✦</title>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
   <main class="card">
     <div class="start-screen" id="start-screen">
+      <div class="listening" hidden id="listening">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 30v-7a18 18 0 0 1 36 0v7M6 25q-3 0-3 5v4q0 7 9 7h2V24H9q-3 0-3 3m36-2q3 0 3 5v4q0 7-9 7h-2V24h5q3 0 3 3"/></svg>
+        <p>Надень наушники</p>
+        Настрой громкость, чтобы тебе было комфортно.<br>Начинай, когда будешь готова.
+      </div>
       <button class="start-button" id="start-story" type="button">
         <span class="start-spark" aria-hidden="true">✦</span>
         <span>Начать историю</span>
@@ -26,8 +31,57 @@
       <p id="winter-text" aria-hidden="true"></p>
     </section>
     <video id="film" playsinline preload="none" aria-label="Финал истории" hidden></video>
+    <section id="meadow" aria-label="Поле белых цветов" hidden>
+      <canvas id="meadow-canvas" aria-label="Полёт над полем белых цветов"></canvas>
+      <p id="meadow-quote">Даже среди миллиона цветов<br>ты остаёшься самой прекрасной для меня.</p>
+      <button id="letter-open" type="button" aria-label="Поднять письмо для Кати" hidden></button>
+      <button id="meadow-replay" type="button" hidden>Повторить полёт</button>
+      <dialog id="letter-dialog" aria-label="Письмо для Кати">
+        <div class="letter-stage">
+          <div class="envelope">
+            <div class="envelope-back"></div>
+
+            <svg class="envelope-front" viewBox="0 0 360 224" preserveAspectRatio="none">
+              <path d="M1 1 L180 125 L359 1 L359 223 L1 223Z" fill="#e1c99f"/>
+              <path d="M1 1 L181 125 L1 223Z" fill="#ead6b0" stroke="#cfb88f"/>
+              <path d="M359 1 L179 125 L359 223Z" fill="#dfc69e" stroke="#cbb188"/>
+              <path d="M1 223 L180 108 L359 223Z" fill="#f1dfba" stroke="#d4bc92"/>
+            </svg>
+            <div class="envelope-flap"></div>
+            <span class="envelope-name">Катя</span>
+            <canvas class="wax" width="300" height="500" aria-hidden="true"></canvas>
+            <button type="button" id="break-seal" aria-label="Растопить печать и прочитать письмо"></button>
+          </div>
+        </div>
+        <article id="love-letter" hidden aria-label="Письмо Кате">
+          <div class="letter-tools"><button id="show-letter" type="button">Показать целиком</button></div>
+          <div id="letter-copy" tabindex="0" role="region" aria-label="Текст письма">
+            <h2>Катя, моя дорогая.</h2>
+            <p>Знаешь, мне давно хотелось написать тебе что-то особенное. Такие слова, которые я мог бы оставить тебе на память. Слова, которые ты могла бы перечитать в любой момент и почувствовать, сколько тепла я вкладываю в каждую строчку.</p>
+            <p>Я долго думал, с чего начать это письмо. Столько всего хочется тебе сказать, и всё кажется, что я могу подобрать слова красивее, точнее, искреннее.</p>
+            <p>Наверное, начну с самого простого. Ты невероятно много для меня значишь.</p>
+            <p>Мне нравится твоя улыбка. Мне нравится, как звучит твой голос, как ты смеёшься, как выражаешь свои мысли. Мне дороги твои маленькие привычки, твой характер, твоя индивидуальность. Мне хочется узнавать о тебе всё больше, открывать для себя новые стороны твоей души и понимать, что делает тебя счастливой.</p>
+            <p>Когда я думаю о тебе, внутри становится теплее. Иногда я ловлю себя на улыбке и понимаю, что снова вспомнил о тебе. Ты умеешь делать мои мысли светлее одним своим существованием.</p>
+            <p>Мне хочется, чтобы ты знала, какой прекрасной я тебя вижу. В твоей красоте для меня столько нежности и очарования, что порой я даже не могу подобрать подходящего сравнения.</p>
+            <p>Если однажды ты усомнишься в себе, вспомни это поле. Представь миллионы белых цветов, уходящих в бесконечность. Каждый из них по-своему красив. И всё же, глядя на них, я бы снова подумал о тебе.</p>
+            <p>Ты остаёшься самой прекрасной для меня.</p>
+            <p>Я хочу беречь твою улыбку, поддерживать тебя в трудные дни, радоваться твоим успехам и слушать всё, чем тебе захочется поделиться. Мне важно, чтобы ты чувствовала себя любимой, ценной и достойной самой искренней нежности.</p>
+            <p>Мне хочется дарить тебе поводы улыбаться. Придумывать маленькие сюрпризы, создавать красивые вещи и находить новые способы сказать, как сильно я тебя люблю.</p>
+            <p>В этом письме я оставляю частичку своих чувств. Пусть оно напоминает тебе о том, какая ты удивительная и как много счастья приносит мне возможность любить тебя.</p>
+            <p>Спасибо тебе за твоё тепло. За твою искренность. За твою улыбку. За то, что ты есть в моей жизни.</p>
+            <p>И если из всего этого письма ты запомнишь всего одну строчку, пусть это будут самые важные для меня слова.</p>
+            <p class="letter-love">Я тебя люблю.</p>
+            <p class="letter-signature">Твой D. M.</p>
+            <svg id="postscript" hidden role="img" viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+        </article>
+      </dialog>
+    </section>
     <audio id="audio" preload="metadata" src="assets/snowfall.mp3"></audio>
   </main>
-  <script src="flower.js?v=4"></script>
+  <script src="music.js?v=2"></script>
+  <script src="flower.js?v=6"></script>
+  <script src="ink.js?v=1"></script>
+  <script src="meadow.js?v=14"></script>
 </body>
 </html>

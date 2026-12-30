@@ -225,7 +225,7 @@
     }
   }
   function showFilmAction(){
-    if(!inFilm)return;
+    if(!inFilm||film.ended)return;
     startButton.lastElementChild.textContent=film.ended?'Посмотреть финал ещё раз':
       film.error?'Попробовать ещё раз':'Продолжить историю';
     startScreen.hidden=false;
@@ -245,9 +245,17 @@
   });
   film.addEventListener('click',()=>film.paused?playFilm():film.pause());
   film.addEventListener('pause',showFilmAction);
-  film.addEventListener('ended',showFilmAction);
+  film.addEventListener('ended',()=>{
+    document.querySelector('#start-screen').hidden=true;
+    film.hidden=true;
+    window.Meadow.begin();
+  });
   film.addEventListener('error',showFilmAction);
-  startButton.addEventListener('click', () => inFilm?playFilm():startStory(true));
+  const meadowPreview=new URLSearchParams(location.search).get('chapter')==='field';
+  if(meadowPreview)startButton.lastElementChild.textContent='Открыть цветочное поле';
+  startButton.addEventListener('click', () => meadowPreview?(
+    startScreen.hidden=true,window.Meadow.begin()
+  ):inFilm?playFilm():startStory(true));
   const closing = document.querySelector('#closing');
   let yaw = 0, pitch = .94, spin = 0, idle = 3, pointer = null, px, py, stamp;
   const radius = () => Math.min(width * .29, height * .214);
