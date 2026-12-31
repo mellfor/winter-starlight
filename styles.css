@@ -106,3 +106,5 @@ canvas.wax{position:absolute;z-index:5;left:16.4%;top:24%;width:67.2%;height:aut
 #love-letter:before{inset:0;border:none;background:var(--grain);mix-blend-mode:multiply;opacity:.22;z-index:-1}
 #love-letter:after{outline:1px solid #865f3652;outline-offset:-11px}
 .reading #love-letter.settled{animation:none;z-index:6;clip-path:var(--edge)}
+#prologue{position:absolute;inset:0;display:grid;place-content:center;margin:auto;width:min(90vw,21em);font:italic 400 clamp(24px,6.6vw,51px)/1.52 Georgia,serif;text-align:center;color:#fff4e6;text-shadow:0 0 24px #fff3;transition:opacity .64s}
+#prologue div{white-space:pre-wrap;text-wrap:balance}

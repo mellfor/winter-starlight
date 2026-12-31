@@ -189,6 +189,39 @@
   const storyTime = () => Math.max(0, timeline());
 
   const chapter=new URLSearchParams(location.search).get('chapter'); const previewStart=chapter==='portrait'?122:chapter==='solar'?177:chapter==='winter'?97.4:0;
+  let introSeen=false;
+  async function prologue(){
+    introSeen=true;
+    startScreen.hidden=true;
+    // Prime the media element inside the original tap for mobile browsers.
+    audio.muted=true;
+    audio.play().catch(()=>{});
+    audio.pause();
+    const line=document.createElement('p');
+    line.id='prologue';
+    const phrase='Помнишь, я говорил тебе, что я дурак?';
+    line.setAttribute('aria-label',phrase);
+    const typed=document.createElement('span'),rest=document.createElement('span');
+    rest.style.visibility='hidden';
+    const wrap=document.createElement('div');wrap.append(typed,rest);line.append(wrap);
+    document.querySelector('.card').append(line);
+    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    await wait(360);
+    for(let i=0;i<phrase.length;i++){
+      if(document.hidden)await new Promise(r=>document.addEventListener('visibilitychange',r,{once:true}));
+      typed.textContent=phrase.slice(0,i+1);
+      rest.textContent=phrase.slice(i+1);
+      if(phrase[i]!==' ')window.keyTap?.(i);
+      await wait(phrase[i]===','?365:phrase[i]===' '?53:82+random(i)*61);
+    }
+    await wait(1250);
+    line.style.opacity=0;
+    await wait(640);
+    line.remove();
+    audio.currentTime=0;
+    audio.muted=false;
+    startStory();
+  }
   function startStory(playAudio = true) {
     if (started) return;
     started = true;
@@ -230,6 +263,32 @@
       film.error?'Попробовать ещё раз':'Продолжить историю';
     startScreen.hidden=false;
   }
+  const matchFrame=new Image();
+  matchFrame.src='assets/match.webp';
+  let approach=0;
+  function revealPhone(){
+    const p=ease(0,2.55,approach);
+    if(!p||!matchFrame.naturalWidth)return;
+    const k=Math.min(width/matchFrame.width,height/matchFrame.height);
+    const w=matchFrame.width*k,h=matchFrame.height*k;
+    const zoom=1+.09*sin(PI*p);
+    ctx.save();
+    ctx.fillStyle='black';ctx.globalAlpha=p;ctx.fillRect(0,0,width,height);
+    ctx.translate(width*.5,height*(.555-.13*p));
+    ctx.scale(zoom,zoom);
+    ctx.rotate(-.08*(1-p));
+    const top=-h*.5+height*.075*p;
+    ctx.drawImage(matchFrame,-w*.5,top,w,h);
+    // Feather the phone frame until the surrounding stars have faded.
+    const shade=ctx.createLinearGradient(-w*.5,0,w*.5,0);
+    shade.addColorStop(0,"black");shade.addColorStop(.24,"transparent");
+    shade.addColorStop(.76,"transparent");shade.addColorStop(1,"black");
+    ctx.globalAlpha=p*(1-ease(.53,1,p));
+    ctx.globalCompositeOperation="source-atop";
+    ctx.fillStyle=shade;
+    ctx.fillRect(-w*.5,top,w,h);
+    ctx.restore();
+  }
   function playFilm(){
     inFilm=true;
     prepareFilm();
@@ -241,6 +300,7 @@
   }
   film.addEventListener('playing',()=>{
     startScreen.hidden=true;
+    if(approach && matchFrame.naturalWidth)film.style.transition='opacity .18s linear';
     film.classList.add('visible');
   });
   film.addEventListener('click',()=>film.paused?playFilm():film.pause());
@@ -255,12 +315,12 @@
   if(meadowPreview)startButton.lastElementChild.textContent='Открыть цветочное поле';
   startButton.addEventListener('click', () => meadowPreview?(
     startScreen.hidden=true,window.Meadow.begin()
-  ):inFilm?playFilm():startStory(true));
+  ):inFilm?playFilm():!chapter&&!introSeen?prologue():startStory(true));
   const closing = document.querySelector('#closing');
   let yaw = 0, pitch = .94, spin = 0, idle = 3, pointer = null, px, py, stamp;
   const radius = () => Math.min(width * .29, height * .214);
   scene.addEventListener('pointerdown', e => {
-    if (pointer !== null || !canTurn(storyTime()) || e.button !== 0) return;
+    if (approach>0 || pointer !== null || !canTurn(storyTime()) || e.button !== 0) return;
     tapX=e.clientX;tapY=e.clientY;pointer = e.pointerId; px=e.clientX; py=e.clientY; stamp=e.timeStamp;
     spin=idle=0;
     scene.setPointerCapture(pointer);
@@ -1223,26 +1283,55 @@
     start:116+onset-.05,word,duration:(secondCues[i+1]?.[0]??69.83)-onset
   }));
   const declaration='Я люблю тебя.';
+  // Snow collects just before each onset. Only loose crystals survive the next word.
+  function frost(word,t,start,duration,cy,size){
+    const age=t-start,left=duration-age;
+    if(age<-.16||left<-.24)return;
+    const {points,sampleStep:s}=makeCodeShape([word],cy,size,width*.89);
+    const mode=Math.floor((start-136)/5)%3,wind=sin(start*.68)>0?1:-1;
+    const rise=1-ease(-.16,Math.min(.045,duration*.15),age);
+    const melt=1-ease(-.24,Math.min(.04,duration*.13),left);
+    const tail=age<0||left<0;
+    ctx.save();
+    const base=height*.088;
+    for(let i=0;i<points.length;i+=tail?9:1){
+      const p=points[i],a=p.mark/glyphs.length,b=(p.seed*73%137)/137;
+      const loose=i%9===0;
+      const drift=loose?rise+melt:rise*.12+melt*.16;
+      const dx=p.x-width*.5,dy=p.y-cy;
+      let x=p.x+(a-.45)*s*.68,y=p.y+(b-.5)*s*.68;
+      if(drift){
+        const travel=base*drift*(.35+b);
+        x+=mode===1?drift*dy*1.6:mode===2?dx*drift*.48:wind*travel*(.6+a);
+        y+=mode===1?-dx*drift*.54:travel*(melt>rise?1:-1);
+        x+=travel*.26*sin(7*drift+i);
+      }
+      const gleam=sin(t*5+i*19);
+      ctx.globalAlpha=(loose?1-drift:1-rise-melt)*(.79+.21*gleam);
+      ctx.fillStyle=b<.23?'#9cc9e8':a<.45?'#d8f3ff':'#fff';
+      const r=s*(.43+.4*b);
+      ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+      if(i%53===0&&gleam>.45){
+        ctx.globalAlpha*=gleam;
+        ctx.fillStyle='#fff';
+        ctx.fillRect(x-3*r,y-.45,r*6,.9);ctx.fillRect(x-.45,y-4*r,.9,r*8);
+      }
+    }
+    ctx.restore();
+  }
   function secondVocal(t){
     if(t>=185.78){
-      const p=ease(185.78,186.45,t);
-      winterText.textContent=declaration;
-      winterText.classList.add('last');
-      winterText.style.opacity=p;
-      winterText.style.transform='translateY('+((1-p)*9)+'px)';
+      frost(declaration,t,185.78,Infinity,height*.225,Math.min(width*.12,height*.11));
       return declaration;
     }
-    winterText.style.opacity=0;
-    const event=secondEvents.find(e=>t>=e.start && t<e.start+e.duration);
-    if(!event)return '';
-    const local=t-event.start;
-    const ramp=event.duration<.21?.009:Math.min(.1,event.duration*.18);
-    drawCodeShape([event.word],{
-      centerY:height*.776,maxFont:height*.156,maxWidth:width*.89,
-      form:clamp(local/ramp,0,1),dissolve:smooth((local-event.duration+ramp)/ramp),
-      alpha:1,time:t,seed:Math.round(event.start*100)
-    });
-    return event.word;
+    let label='';
+    for(const e of secondEvents){
+      if(t<e.start-.16)break;
+      if(t>=e.start+e.duration+.24)continue;
+      frost(e.word,t,e.start,e.duration,height*.776,height*.156);
+      if(t>=e.start&&t<e.start+e.duration)label=e.word;
+    }
+    return label;
   }
   function canTurn(t){return t>=flowerStart && (t<119.6 || t>=188.7);}
   function waitForSnow(t){
@@ -1875,7 +1964,15 @@
     const scale=Math.min(width/410,height/660);
     ctx.save();ctx.translate(width/2,height*(.48-.101*ease(134.74,137.52,t)+.101*ease(184.87,186.81,t)));ctx.scale(scale,scale);
     function sceneAt(a,b,draw,fadeIn=1.62,fadeOut=1.65){
-      if(u>a&&u<b)opacity(ease(a,a+fadeIn,u)*(1-ease(b-fadeOut,b,u)),()=>draw(u-a));
+      if(u>a&&u<b)opacity(ease(a,a+fadeIn,u)*(1-ease(b-fadeOut,b,u)),()=> {
+        const p=(u-a)/(b-a),dir=a<20?1:-1;
+        if(!reduced.matches){
+          const push=1+.092*(a===9.92||a===51.24?1-p:p);
+          ctx.translate(dir*11*sin(PI*p),8*(.5-p));
+          ctx.scale(push,push);
+        }
+        draw(u-a);
+      });
     }
     constellation(u);
     sceneAt(1,11.72,crystal);
@@ -1905,6 +2002,7 @@
     if(t>=105.6){
       closing.hidden=true;
       const label=secondVocal(t);
+      if(approach)revealPhone();
       if(message.textContent!==label)message.textContent=label;
       scene.style.cursor=canTurn(t)?(pointer===null?'grab':'grabbing'):'default';
       return;
@@ -1966,7 +2064,7 @@
           if(distance<.999){
             focus=-1;
             travel(1,t);
-          }else if(t>=211.5){
+          }else if((approach+=dt)>=2.6){
             playFilm();
             return;
           }
@@ -1999,23 +2097,3 @@
   }
   requestAnimationFrame(tick);
 })();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

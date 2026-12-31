@@ -8,6 +8,20 @@
   const film=document.querySelector('#film');
   const url='assets/lilies.mp3';
   let ctx,ready,playing=false,backup;
+  window.keyTap=i=>{
+    if(!ctx)return;
+    const rate=ctx.sampleRate,b=ctx.createBuffer(1,Math.ceil(rate*.115),rate),data=b.getChannelData(0);
+    const pitch=1+.09*Math.sin(i*37);
+    let wood=0;
+    for(let j=0;j<data.length;j++){
+      const t=j/rate*pitch,n=Math.random()*2-1;
+      wood+=.24*(n-wood);
+      data[j]=.18*n*Math.exp(-410*t)+(.13*Math.sin(1350*t)+.07*Math.sin(3390*t)+.23*wood)*Math.exp(-66*t)
+        +(t>.035?.085*n*Math.exp(-320*(t-.035)):0);
+    }
+    const key=ctx.createBufferSource();
+    key.buffer=b;key.connect(ctx.destination);key.start();
+  };
   function resume(){
     if(ctx && ctx.state!=='running')ctx.resume().catch(()=>{});
     if(backup?.paused && !document.hidden)backup.play().catch(()=>{});
