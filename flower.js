@@ -206,13 +206,18 @@
     const wrap=document.createElement('div');wrap.append(typed,rest);line.append(wrap);
     document.querySelector('.card').append(line);
     const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-    await wait(360);
+    const taps=[0, 0.086, 0.193, 0.278, 0.39, 0.516, 0.626, 0.756, 1.166, 1.256, 1.394, 1.484, 1.566, 1.707, 1.831, 1.935, 2.083, 2.196, 2.327, 2.417, 2.531, 2.632, 2.711, 2.808, 3.218, 3.308, 3.394, 3.502, 3.618, 3.708, 3.84, 3.93, 4.034, 4.179, 4.258, 4.37, 4.468];
+    const typing=new Audio('assets/typing.wav');
+    let silent=false;
+    const began=performance.now();
+    typing.play().catch(()=>silent=true);
     for(let i=0;i<phrase.length;i++){
-      if(document.hidden)await new Promise(r=>document.addEventListener('visibilitychange',r,{once:true}));
+      while((silent?(performance.now()-began)/1000:typing.currentTime)<taps[i]){
+        if(typing.error||typing.ended||performance.now()-began>7000)silent=true;
+        await new Promise(requestAnimationFrame);
+      }
       typed.textContent=phrase.slice(0,i+1);
       rest.textContent=phrase.slice(i+1);
-      if(phrase[i]!==' ')window.keyTap?.(i);
-      await wait(phrase[i]===','?365:phrase[i]===' '?53:82+random(i)*61);
     }
     await wait(1250);
     line.style.opacity=0;
