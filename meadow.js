@@ -100,7 +100,7 @@
     for(let i=0;i<4;i++)atlas.push([.18,.76,1.39].map(a=>lily(i,a)));
   }
 
-  const spacing=.52,far=24,stop=30.6,letterZ=stop+.32;
+  const spacing=.52,far=24,brake=18,cruise=30.6/10.75,stop=cruise*(brake+.75),letterZ=stop+.32;
   let W,H,focal,ratio,eye,cs,sn,travel,camX=0,targetX=0,age=0,last=0;
   let phase='idle',lift=0,returning=0,raf=0,touch=null,drag=null;
   const rows=new Map();
@@ -176,10 +176,9 @@
     age+=dt;
     // Integrate a constant-speed approach with smooth acceleration and braking.
     const integral=t=>t*t*t*(1-.5*t);
-    const cruise=stop/10.75;
-    let speed=cruise*ease(age)*(1-ease((age-10)/2.5));
-    travel=cruise*(age<1?integral(age):min(age,12.5)-.5-2.5*integral(clamp((age-10)/2.5)));
-    let tilt=ease((age-10)/2.65);
+    let speed=cruise*ease(age)*(1-ease((age-brake)/2.5));
+    travel=cruise*(age<1?integral(age):min(age,brake+2.5)-.5-2.5*integral(clamp((age-brake)/2.5)));
+    let tilt=ease((age-brake)/2.65);
     if(reduced.matches){travel=stop;tilt=1;speed=0}
     if(phase==='reading'){
       lift+=dt;
@@ -192,8 +191,8 @@
       returning+=dt;
       travel=stop;speed=0;tilt=1;
       if(returning>.45)phase='waiting';
-    }else if(age>=12.65||reduced.matches)phase='waiting';
-    if(age>8.5)targetX=0;
+    }else if(age>=brake+2.65||reduced.matches)phase='waiting';
+    if(age>brake-1.5)targetX=0;
     camX+=(targetX-camX)*(1-Math.exp(-dt*3));
     if(touch){touch.strength*=Math.exp(-dt*3);if(touch.strength<.015)touch=null}
     eye=2.54-.86*tilt;
@@ -211,18 +210,18 @@
         if(abs(p.x-camX)<span)plant(p,dt,speed,tilt);
       }
     }
-    const show=phase!=='reading' && (age>10.2||reduced.matches);
+    const show=phase!=='reading' && (age>brake+.2||reduced.matches);
     pickup.hidden=!show;
     if(show){
       const [x,y,s]=project(0,.01,letterZ);
       const w=min(s*1.79,W*.51,H*.4);
       pickup.style.width=w+'px';
       pickup.style.left=x+'px';pickup.style.top=y+'px';
-      pickup.style.opacity=reduced.matches?1:ease((age-10.2)/1.7);
+      pickup.style.opacity=reduced.matches?1:ease((age-brake-.2)/1.7);
       pickup.style.transform='translate(-50%,-50%) rotate(-7deg) scaleY('+(.3+.70*tilt)+')';
       pickup.disabled=phase!=='waiting';
     }
-    quote.style.opacity=(reduced.matches?1:ease((age-.9)/1.15)*(1-ease((age-9)/1.3)))*(phase==='reading'?0:1);
+    quote.style.opacity=(reduced.matches?1:ease((age-.9)/1.15)*(1-ease((age-brake+2)/1.3)))*(phase==='reading'?0:1);
     replay.hidden=phase!=='waiting';
     raf=requestAnimationFrame(render);
   }
@@ -245,7 +244,7 @@
   });
   canvas.addEventListener('pointermove',e=>{
     if(drag?.id!==e.pointerId||phase==='reading')return;
-    if(age<8.5&&!reduced.matches)targetX=clamp(targetX-(e.clientX-drag.x)*2.1/W,-1.7,1.7);
+    if(age<brake-1.5&&!reduced.matches)targetX=clamp(targetX-(e.clientX-drag.x)*2.1/W,-1.7,1.7);
     drag.x=e.clientX;brush(e);
   });
   canvas.addEventListener('lostpointercapture',()=>drag=null);
@@ -411,13 +410,13 @@
     function write(now){
       const p=parts[i];
       if(now>=next){
-        const take=min(p.text.length-pos,1+Math.floor((now-next)*.042));
-        pos+=take;next+=take/.042;
+        const take=min(p.text.length-pos,1+Math.floor((now-next)*.054));
+        pos+=take;next+=take/.054;
         p.visible.data=p.text.slice(0,pos);p.rest.textContent=p.text.slice(pos);
         if(pos===p.text.length){
           pos=0;i++;
           if(i===parts.length){showComplete();return}
-          next+=parts[i].el.classList.contains('letter-love')?1150:320;
+          next+=parts[i].el.classList.contains('letter-love')?950:240;
         }
       }
       writer=requestAnimationFrame(write);
@@ -436,7 +435,7 @@
     if(e.target===dialog)dialog.close();
   });
   dialog.addEventListener('close',()=>{
-    resetLetter();dialog.classList.remove('unfolded');phase='return';returning=0;age=max(age,13);
+    resetLetter();dialog.classList.remove('unfolded');phase='return';returning=0;age=max(age,brake+3);
     if(reduced.matches)phase='waiting';
   });
   new ResizeObserver(()=>{if(phase!=='idle'){rows.clear();resize()}}).observe(panel);

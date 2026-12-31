@@ -1,6 +1,13 @@
 (() => {
   // Stroke paths in pen order. The baseline is y=16.
   const pen={
+    х:[12,'M0 10Q4 4 6 11Q8 21 13 12M12 7Q10 5 6 11Q1 19 0 15'],
+    И:[24,'M-2 6Q4 -2 6 0L2 17Q14 9 20 -2Q12 24 24 12'],
+    л:[13,'M-2 14Q0 23 8 7Q7 22 14 12'],
+    ц:[15,'M0 12L4 7Q-1 27 11 7Q8 19 13 15Q16 14 11 22Q9 23 16 12'],
+    ё:[10,'M0 12C8 12 9 5 5 7C-1 10 -1 22 11 12M4 3l.2 .1M9 2l.2 .1'],
+    щ:[21,'M0 12L4 7Q0 26 11 7Q7 26 18 7Q14 19 19 15Q22 14 17 22Q15 23 22 12'],
+    ',':[6,'M3 15L1 19'],
     Н:[22,'M-3 6Q1 -2 6 0L3 16M0 10Q11 7 19 7M22 -3Q17 4 16 13Q15 20 22 12'],
     А:[21,'M-6 13C-6 20 1 17 6 10L15 -4Q14 23 21 12M1 11L17 8'],
     а:[12,'M9 8C5 3 -2 16 3 16Q6 16 10 7Q6 22 13 12'],
@@ -36,7 +43,7 @@
     n:[13,'M0 12L4 7L2 16Q13 0 10 13Q9 19 14 12'],
     d:[16,'M9 8C4 3 -2 16 3 16Q9 16 14 -4Q4 24 18 12']
   };
-  const lines=['На этом письмо заканчивается.','А нашу историю мы с тобой','пишем каждый день.','The End'];
+  const lines=['На этом заканчивается моё письмо.','А наша с тобой история','продолжается.','И впереди у неё ещё столько','прекрасных страниц, которые нам','только предстоит написать вместе.','The End'];
   const svg=document.querySelector('#postscript');
   svg.setAttribute('aria-label',lines.join(' '));
   let delay=0;
@@ -48,17 +55,17 @@
     svg.append(p);delay+=duration;
   }
   lines.forEach((line,i)=>{
-    const scale=i===3?2.36:1.04;
+    const scale=i===6?2.36:.92;
     let x=-Array.from(line,c=>c===' '?7:pen[c][0]).reduce((a,b)=>a+b)/2;
     for(const c of line){
       if(c===' '){x+=7;delay+=75;continue}
       const [width,d]=pen[c];
-      stroke(d,'translate(200 '+[16,54,92,159][i]+') rotate(-2) scale('+scale+') skewX(-11) translate('+x+' '+Math.sin(x*.31)*.42+')',i===3?260:85+width*2,i===3?1.32:1.62);
+      stroke(d,'translate(200 '+[16,56,89,131,164,197,271][i]+') rotate(-2) scale('+scale+') skewX(-11) translate('+x+' '+Math.sin(x*.31)*.42+')',i===6?260:58+width,i===6?1.32:1.62);
       x+=width;
     }
     delay+=i===2?850:245;
   });
-  stroke('M119 221Q175 207 267 212Q277 213 254 215L181 222','',640,1.3);
+  stroke('M119 333Q175 319 267 324Q277 325 254 327L181 334','',640,1.3);
   const copy=document.querySelector('#letter-copy');
   function reveal(){
     if(!svg.hidden && svg.getBoundingClientRect().top<copy.getBoundingClientRect().bottom-40)
