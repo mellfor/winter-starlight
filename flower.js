@@ -265,6 +265,7 @@
   }
   const matchFrame=new Image();
   matchFrame.src='assets/match.webp';
+  const feather=document.createElement('canvas');feather.width=0;
   let approach=0;
   function revealPhone(){
     const p=ease(0,2.55,approach);
@@ -278,15 +279,20 @@
     ctx.scale(zoom,zoom);
     ctx.rotate(-.08*(1-p));
     const top=-h*.5+height*.075*p;
+    if(!feather.width){
+      feather.width=matchFrame.width;feather.height=matchFrame.height;
+      const pen=feather.getContext('2d');
+      pen.drawImage(matchFrame,0,0);
+      pen.globalCompositeOperation='destination-in';
+      for(const shade of [pen.createLinearGradient(0,0,feather.width,0),pen.createLinearGradient(0,0,0,feather.height)]){
+        shade.addColorStop(0,'transparent');shade.addColorStop(.21,'black');
+        shade.addColorStop(.79,'black');shade.addColorStop(1,'transparent');
+        pen.fillStyle=shade;pen.fillRect(0,0,feather.width,feather.height);
+      }
+    }
+    ctx.drawImage(feather,-w*.5,top,w,h);
+    ctx.globalAlpha=ease(.62,1,p);
     ctx.drawImage(matchFrame,-w*.5,top,w,h);
-    // Feather the phone frame until the surrounding stars have faded.
-    const shade=ctx.createLinearGradient(-w*.5,0,w*.5,0);
-    shade.addColorStop(0,"black");shade.addColorStop(.24,"transparent");
-    shade.addColorStop(.76,"transparent");shade.addColorStop(1,"black");
-    ctx.globalAlpha=p*(1-ease(.53,1,p));
-    ctx.globalCompositeOperation="source-atop";
-    ctx.fillStyle=shade;
-    ctx.fillRect(-w*.5,top,w,h);
     ctx.restore();
   }
   function playFilm(){
